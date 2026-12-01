@@ -1,0 +1,55 @@
+name: Publish MindStream Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mindstream-pages.yml'
+      - 'mindstream-v31.zip'
+      - 'preview-snapshot.zip'
+      - 'index.html'
+      - 'demo.html'
+      - 'preview.html'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mindstream-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Assemble demo and preview
+        run: |
+          mkdir -p site/demo site/preview
+          unzip -q mindstream-v31.zip -d site/demo
+          if [ -f preview-snapshot.zip ]; then
+            unzip -q preview-snapshot.zip -d site/preview
+          else
+            cp -R site/demo/. site/preview/
+          fi
+          cp index.html demo.html preview.html site/
+          test -s site/demo/index.html
+          test -s site/preview/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: release
+        uses: actions/deploy-pages@v4
