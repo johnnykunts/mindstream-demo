@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/mindstream-pages.yml'
       - 'mindstream-v31.zip'
+      - 'demo-snapshot.zip'
+      - 'test-snapshot.zip'
       - 'preview-snapshot.zip'
       - 'index.html'
       - 'demo.html'
@@ -24,18 +26,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Assemble demo and preview
+      - name: Assemble Demo and Test
         run: |
-          mkdir -p site/demo site/preview
-          unzip -q mindstream-v31.zip -d site/demo
-          if [ -f preview-snapshot.zip ]; then
-            unzip -q preview-snapshot.zip -d site/preview
-          else
-            cp -R site/demo/. site/preview/
+          mkdir -p site/demo site/test site/preview
+
+          demo_archive=mindstream-v31.zip
+          if [ -f demo-snapshot.zip ]; then
+            demo_archive=demo-snapshot.zip
           fi
-          cp index.html demo.html preview.html site/
+          unzip -q "$demo_archive" -d site/demo
+
+          test_archive=mindstream-v31.zip
+          if [ -f test-snapshot.zip ]; then
+            test_archive=test-snapshot.zip
+          elif [ -f preview-snapshot.zip ]; then
+            test_archive=preview-snapshot.zip
+          fi
+          unzip -q "$test_archive" -d site/test
+
+          cp index.html demo.html site/
+          sed 's|\./preview/|./test/|g' preview.html > site/preview.html
+          sed 's|\./preview/|../test/|g' preview.html > site/preview/index.html
           test -s site/demo/index.html
-          test -s site/preview/index.html
+          test -s site/test/index.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
